@@ -329,6 +329,7 @@
   function renderItems(items) {
     const el = $('o-items'); el.innerHTML = ''; const s = S.settings;
     items.forEach((it, i) => {
+      if (it.unit == null) it.unit = s.prices[it.package + '|' + it.size];   // count the price-list price, not just show it
       const row = document.createElement('div'); row.className = 'item';
       row.innerHTML = `<select data-f="size" aria-label="Size">${s.sizes.map((z) => `<option ${z === it.size ? 'selected' : ''}>${esc(z)}</option>`).join('')}${s.sizes.includes(it.size) ? '' : `<option selected>${esc(it.size)}</option>`}</select><select data-f="package" aria-label="Package">${s.packages.map((p) => `<option ${p === it.package ? 'selected' : ''}>${esc(p)}</option>`).join('')}</select><input type="number" data-f="qty" min="1" value="${+it.qty || 1}" aria-label="Quantity"><input type="number" data-f="unit" min="0" placeholder="₱ each" value="${it.unit ?? (s.prices[it.package + '|' + it.size] ?? '')}" aria-label="Unit price"><button type="button" class="rm" title="Remove">✕</button>`;
       row.querySelectorAll('[data-f]').forEach((inp) => inp.addEventListener('input', () => {
