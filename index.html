@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>J2M Prints Ops</title>
-<meta name="claude:search" content="Operations app for J2M Prints, a framed-picture printing business. Track customer orders from first message to delivery, record payments and expenses with receipt photos, see profit per month and per order, keep print files organised per customer, and let Claude parse customer messages, draft replies and read receipts. Looks like a calm business dashboard: a sidebar on the left, white cards, and the cyan, magenta and yellow of the J2M Prints logo.">
+<meta name="claude:search" content="Operations app for J2M Prints, a framed-picture printing business. Track customer orders from first message to delivery, record payments and expenses with receipt photos, see profit per month and per order, keep count of paper, frames and glass as orders are printed, keep print files organised per customer, and let Claude parse customer messages, draft replies and read receipts. Looks like a calm business dashboard: a sidebar on the left, white cards, and the cyan, magenta and yellow of the J2M Prints logo.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500;600;700&display=swap" rel="stylesheet">
@@ -18,6 +18,7 @@
   <nav class="tabs" id="tabs" aria-label="Sections">
     <a href="#dashboard" data-view="dashboard" title="Home"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 9.5 10 3.5l7 6V16a1 1 0 0 1-1 1h-3.5v-4.5h-5V17H4a1 1 0 0 1-1-1z"/></svg><span>Home</span></a>
     <a href="#orders" data-view="orders" title="Orders"><svg viewBox="0 0 20 20" aria-hidden="true"><rect x="4" y="3" width="12" height="14" rx="2"/><path d="M7.5 7.5h5M7.5 10.5h5M7.5 13.5h3"/></svg><span>Orders</span></a>
+    <a href="#stock" data-view="stock" title="Stock"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 6.500 10 3l7 3.500v7L10 17l-7-3.500z"/><path d="M3 6.500 10 10l7-3.500M10 10v7"/></svg><span>Stock</span></a>
     <a href="#customers" data-view="customers" title="Customers"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="7" r="3"/><path d="M4 17c.6-3 3-4.5 6-4.5s5.4 1.5 6 4.5"/></svg><span>Customers</span></a>
     <a href="#money" data-view="money" title="Money"><svg viewBox="0 0 20 20" aria-hidden="true"><rect x="2.5" y="5" width="15" height="10" rx="2"/><circle cx="10" cy="10" r="2.2"/></svg><span>Money</span></a>
     <a href="#receipts" data-view="receipts" title="Receipts"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 3h10v14l-2.5-1.500L10 17l-2.5-1.500L5 17z"/><path d="M8 7.500h4M8 10.500h4"/></svg><span>Receipts</span></a>
@@ -38,6 +39,7 @@
 </claude-header>
 
 <div id="banner" class="banner" hidden></div>
+<div id="importBar" class="banner importbar" hidden><span id="importText"></span><button type="button" class="btn small primary" id="importYes">Copy to database</button><button type="button" class="btn small ghost" id="importNo">Not now</button></div>
 
 <main id="main">
 
@@ -102,6 +104,27 @@
   <div class="orderlist" id="orderList"></div>
 </section>
 
+<!-- ================= STOCK ================= -->
+<section class="view" id="view-stock" hidden>
+  <div class="viewhead">
+    <div><h1>Stock</h1><p class="lede" id="stockLede"></p></div>
+    <div class="toolbar">
+      <button type="button" class="btn" id="stockCount" hidden>Count stock</button>
+      <button type="button" class="btn primary" id="stockAdd">Add item</button>
+      <button type="button" class="btn ghost" id="stockCancel" hidden>Cancel</button>
+      <button type="button" class="btn primary" id="stockSave" hidden>Save counts</button>
+    </div>
+  </div>
+  <div class="card stockempty" id="stockEmpty" hidden>
+    <h2>Track what is on the shelf</h2>
+    <p class="hint">Add the paper, frames and glass you keep. Each item knows which sizes and packages use it, so its count drops when an order moves to Printing. You only type a count when you buy more or recount the shelf.</p>
+    <div class="actions"><button type="button" class="btn primary" id="stockStart">Start from my price list</button><button type="button" class="btn" id="stockAddFirst">Add one item</button></div>
+    <p class="hint">Starting from the price list makes one paper, one frame and one glass item for each size. Rename or delete whatever does not fit.</p>
+  </div>
+  <div class="card summary even" id="stockTiles" hidden></div>
+  <div class="card" id="stockCard" hidden><div class="tablewrap"><table class="tbl stocktbl" id="stockTable"><thead><tr><th>Item</th><th class="num">On hand</th><th class="num">Used, last 30 days</th><th></th></tr></thead><tbody></tbody></table></div></div>
+</section>
+
 <!-- ================= CUSTOMERS ================= -->
 <section class="view" id="view-customers" hidden>
   <div class="viewhead">
@@ -120,6 +143,7 @@
       <button class="btn" id="addPaymentBtn">+ Payment</button>
       <button class="btn" id="addExpenseBtn">+ Expense</button>
       <button class="btn ghost" id="exportBtn" title="Download orders, payments and expenses as CSV">Export CSV</button>
+      <a class="btn ghost phone-only" href="#receipts">Receipts</a>
     </div>
   </div>
   <div class="card">
@@ -210,8 +234,14 @@
     </div>
     <div class="card">
       <div class="cardhead"><h2>Backup</h2></div>
-      <p class="hint">Download everything (orders, payments, expenses, settings) as one JSON file, or restore from one. Receipt photos and your API key are not included in the file.</p>
+      <p class="hint">Download everything (orders, payments, expenses, stock, settings) as one JSON file, or restore from one. Receipt photos and your API key are not included in the file.</p>
       <div class="actions"><button type="button" class="btn" id="backupBtn">Download backup</button><label class="btn filebtn">Restore backup<input type="file" id="restoreFile" accept="application/json" hidden></label></div>
+    </div>
+    <div class="card shared-only" hidden>
+      <div class="cardhead"><h2>Account</h2></div>
+      <p class="hint">Signed in as <b id="acctEmail"></b>. Orders, money and photos are saved to the shared J2M database, so everyone who signs in sees the same thing.</p>
+      <label>New password (at least 10 characters)<input type="password" id="acctPass" autocomplete="new-password"></label>
+      <div class="actions"><button type="button" class="btn" id="acctPassBtn">Change password</button><button type="button" class="btn ghost" id="signOutBtn">Sign out</button><span class="status" id="acctStatus"></span></div>
     </div>
   </div>
   <div class="card">
@@ -254,6 +284,7 @@
       <h3>Items</h3>
       <div class="items" id="o-items"></div>
       <button type="button" class="btn small" id="o-addItem">+ Add item</button>
+      <p class="hint stockneed" id="o-stock" hidden></p>
       <div class="fields2">
         <label>Discount (₱)<input type="number" id="o-discount" min="0" step="1" value="0"></label>
         <label>Delivery fee (₱)<input type="number" id="o-delivery" min="0" step="1" value="0"></label>
@@ -323,8 +354,44 @@
   </form>
 </div>
 
+<!-- ================= STOCK DIALOG ================= -->
+<div class="dialog" id="stockDialog" hidden role="dialog" aria-labelledby="st-title">
+  <div class="dialoghead"><h2 id="st-title">New stock item</h2><button type="button" class="btn ghost" id="st-close">Close</button></div>
+  <input type="hidden" id="st-id">
+  <form id="stockForm" autocomplete="off">
+    <label>Name<input type="text" id="st-name" required placeholder="e.g. Frame 8x10, black"></label>
+    <div class="fields2">
+      <label><span id="st-countLabel">How many you have now</span><input type="number" id="st-count" min="0" step="1" inputmode="numeric" placeholder="Leave empty to count later"></label>
+      <label>Warn me when it drops to<input type="number" id="st-low" min="0" step="1" inputmode="numeric"></label>
+    </div>
+    <label>Used for size<select id="st-size"></select></label>
+    <fieldset class="checks" id="st-packages"></fieldset>
+    <p class="hint" id="st-rule"></p>
+    <p class="hint" id="st-history" hidden></p>
+    <div class="actions"><button type="submit" class="btn primary">Save</button><button type="button" class="btn ghost danger" id="st-delete" hidden>Delete</button><span class="status" id="st-status"></span></div>
+  </form>
+  <form id="restockForm" autocomplete="off" hidden>
+    <p class="hint" id="rs-now"></p>
+    <label>How many arrived<input type="number" id="rs-qty" min="1" step="1" inputmode="numeric" required></label>
+    <div class="actions"><button type="submit" class="btn primary">Add to stock</button><span class="status" id="rs-status"></span></div>
+  </form>
+</div>
+
 <!-- ================= LIGHTBOX ================= -->
 <div class="lightbox" id="lightbox" hidden><img id="lightboxImg" alt="Receipt"><div class="lbbar"><span id="lightboxCap"></span><button class="btn" id="lightboxClose">Close</button></div></div>
+
+<!-- ================= SIGN IN (only when a database is set in js/config.js) ================= -->
+<div class="login" id="login" hidden>
+  <form class="loginbox wait" id="loginForm">
+    <div class="lock" id="loginLogo" aria-hidden="true"></div>
+    <h1>Sign in to J2M Prints</h1>
+    <p class="hint">This workspace is private. Use the email and password that were set up for you.</p>
+    <label>Email<input type="email" id="l-email" autocomplete="username" required></label>
+    <label>Password<input type="password" id="l-pass" autocomplete="current-password" required></label>
+    <button class="btn primary" type="submit" id="l-go">Sign in</button>
+    <p class="status" id="l-status" role="alert"></p>
+  </form>
+</div>
 
 <!-- ================= SEARCH AND COMMANDS ================= -->
 <dialog class="cmdk" id="cmdk" aria-label="Search and commands">
@@ -335,6 +402,7 @@
 <div class="toast" id="toast" role="status" hidden></div>
 <div id="printDoc"></div>
 
+<script src="js/config.js"></script>
 <script src="js/platform.js"></script>
 <script src="js/app.js"></script>
 <script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>

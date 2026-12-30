@@ -1,6 +1,6 @@
 /* J2M Prints Ops. One light theme: neutral surfaces, with the four colours of the J2M Prints logo and nothing else.
    Each colour means one thing: cyan = money in (and selection), magenta = money out and anything late,
-   yellow = money still owed, black = the result and the main actions. Motion is short and only marks a change of state. */
+   yellow = money still owed (and stock running low), black = the result and the main actions. Motion is short and only marks a change of state. */
 :root{
   --bg:#f6f6f7; --side:#eeeef0; --card:#fff; --soft:#f1f1f3; --line:#e5e5e8; --line-2:#d6d6db;
   --text:#101114; --muted:#5f6067; --ink:#17181c;
@@ -66,6 +66,7 @@ kbd{font:inherit;font-size:var(--fs-micro);font-weight:var(--fw-medium);color:va
 .iconbtn:hover{background:var(--soft)}
 .badge{position:absolute;top:3px;right:2px;min-width:16px;height:16px;border-radius:8px;background:var(--magenta-ink);color:#fff;font-size:var(--fs-micro);font-weight:var(--fw-bold);display:grid;place-items:center;padding:0 4px}
 .avatar{width:32px;height:32px;border-radius:50%;background:var(--soft);border:1px solid var(--line);color:var(--text);text-decoration:none;display:grid;place-items:center;font-size:var(--fs-meta);font-weight:var(--fw-bold)}
+.importbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;color:var(--text)}
 .banner{background:var(--soft);color:var(--muted);padding:8px var(--pad);font-size:var(--fs-label);border-bottom:1px solid var(--line)}
 main{flex:1;overflow:auto;padding:26px var(--pad) 48px;container-type:inline-size}
 
@@ -102,7 +103,7 @@ main{flex:1;overflow:auto;padding:26px var(--pad) 48px;container-type:inline-siz
 .btn.small{height:28px;padding:0 10px;font-size:var(--fs-meta)}
 .btn.filebtn{margin:0;flex-direction:row;color:var(--text)}
 .btn svg{width:16px;height:16px;stroke-width:1.8}
-input[type=text],input[type=search],input[type=number],input[type=date],input[type=password],select,textarea{width:100%;min-height:36px;border:1px solid var(--line-2);background:var(--card);border-radius:var(--r-sm);padding:7px 11px}
+input[type=text],input[type=search],input[type=number],input[type=date],input[type=password],input[type=email],select,textarea{width:100%;min-height:36px;border:1px solid var(--line-2);background:var(--card);border-radius:var(--r-sm);padding:7px 11px}
 input::placeholder,textarea::placeholder{color:var(--muted)}
 input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--cyan-ink);outline-offset:0;border-color:var(--cyan-ink)}
 input[type=file]{display:block;max-width:100%;font-size:var(--fs-label)}
@@ -276,6 +277,24 @@ button.bar:hover,.arow:hover{background:var(--soft)}
 .folderpreview{font-family:ui-monospace,Menlo,monospace;font-size:var(--fs-meta);background:var(--soft);border-radius:var(--r-sm);padding:12px;white-space:pre;overflow-x:auto;color:var(--muted)}
 .pricelist input{width:92px;min-height:32px;padding:4px 8px}
 .pricelist th input{width:116px;font-weight:var(--fw-bold);color:var(--text)}
+/* stock: yellow marks what is running low, magenta what has run out */
+.sub{display:block;margin-top:2px;font-size:var(--fs-meta);font-weight:var(--fw-regular);color:var(--muted);white-space:normal}
+.warn{color:var(--magenta-ink)}
+.out{display:inline-block;background:var(--magenta-soft);color:var(--magenta-ink);padding:1px 7px;border-radius:5px;font-weight:var(--fw-medium)}
+.stocktbl .owe,.stocktbl .out{font-size:var(--fs-meta);margin-right:6px}
+.stocktbl td{vertical-align:middle}
+.stocktbl th:first-child{width:46%}.stocktbl th:last-child{width:124px}
+@container (max-width:560px){#stockTiles{grid-template-columns:repeat(3,minmax(0,1fr))}#stockTiles .stat{padding:14px 12px}.stocktbl th:nth-child(3),.stocktbl td:nth-child(3){display:none}.stocktbl th:first-child{width:auto}.stocktbl th:last-child{width:1%}.stocktbl th,.stocktbl td{padding-left:6px;padding-right:6px}}
+.phone-only{display:none}
+.countin[type=number]{width:96px;min-height:32px;padding:4px 8px;text-align:right}
+.stockempty{padding:28px 24px}
+.stockempty h2{font-size:var(--fs-lead);margin-bottom:8px}
+.stockempty .hint{max-width:68ch}
+.stockempty .actions{margin:16px 0 12px}
+.stockneed{margin:-6px 0 16px}
+fieldset.checks{border:0;padding:0;margin:0 0 12px;min-width:0}
+fieldset.checks legend{padding:0;margin-bottom:8px;font-size:var(--fs-label);font-weight:var(--fw-medium);color:var(--muted)}
+#st-rule,#st-history{margin-bottom:10px}
 .rm,.x{border:0;background:none;color:var(--muted);cursor:pointer;padding:6px;border-radius:6px;display:inline-grid;place-items:center;vertical-align:middle}
 .rm:hover{color:var(--text);background:var(--soft)}
 
@@ -343,12 +362,24 @@ button.bar:hover,.arow:hover{background:var(--soft)}
 .toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 16px;border-radius:var(--r-sm);font-size:var(--fs-label);font-weight:var(--fw-medium);z-index:40;box-shadow:var(--shadow-pop);animation:toastin .25s var(--ease);max-width:calc(100% - 24px)}
 @keyframes toastin{from{opacity:0;transform:translate(-50%,8px)}}
 
+/* ---------- sign in ---------- */
+.login{position:fixed;inset:0;z-index:60;background:var(--bg);display:grid;place-items:center;padding:20px;overflow:auto}
+.loginbox{width:min(380px,100%);background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:28px 26px 20px}
+.loginbox .lock{display:flex;align-items:flex-end;gap:8px;margin-bottom:24px;color:var(--text)}
+.loginbox .logo{height:30px}.loginbox .logo-word{height:15px}
+.loginbox h1{font-size:var(--fs-lead);letter-spacing:-.02em;margin-bottom:6px}
+.loginbox .hint{margin-bottom:18px}
+.loginbox .btn{width:100%;justify-content:center;height:38px;margin-top:4px}
+.loginbox .status{min-height:20px;margin-top:12px;color:var(--text)}
+.loginbox.wait h1,.loginbox.wait .hint,.loginbox.wait label,.loginbox.wait .btn{display:none}
+
 /* ---------- phones: the sidebar becomes a bottom bar ---------- */
 @media (max-width:700px){
   :root{--pad:14px}
   #shell{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto}
   #side{grid-row:2;flex-direction:row;padding:5px 4px calc(5px + env(safe-area-inset-bottom));border-right:0;border-top:1px solid var(--line)}
-  .brand,.sidefoot,.tabs a[data-view=settings],.searchbtn kbd,#topNew span{display:none}
+  .brand,.sidefoot,.tabs a[data-view=settings],.tabs a[data-view=receipts],.searchbtn kbd,#topNew span{display:none}
+  .btn.phone-only{display:inline-flex}
   .brand-m,.brand-m .logo-mini{display:block}
   .tabs{flex:1;flex-direction:row;gap:0}
   .tabs a{flex:1;min-width:0;flex-direction:column;justify-content:center;gap:2px;height:48px;padding:0;font-size:var(--fs-micro)}
