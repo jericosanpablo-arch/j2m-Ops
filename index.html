@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>J2M Prints Ops</title>
+<meta name="claude:search" content="Operations app for J2M Prints, a framed-picture printing business. Track customer orders from first message to delivery, record payments and expenses with receipt photos, see profit per month and per order, keep print files organised per customer, and let Claude parse customer messages, draft replies and read receipts. Looks like a compact business dashboard with a dark ink header and brass accents.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div id="shell">
+<claude-header id="topbar">
+  <a class="brand" href="#dashboard"><span class="mark" aria-hidden="true"><svg viewBox="0 0 16 16" width="12" height="12"><path d="M3 8.5l3 3 7-7" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span class="brandname">j2m prints</span></a>
+  <nav class="tabs" id="tabs" aria-label="Sections">
+    <a href="#dashboard" data-view="dashboard">Home</a>
+    <a href="#orders" data-view="orders">Orders</a>
+    <a href="#money" data-view="money">Money</a>
+    <a href="#receipts" data-view="receipts">Receipts</a>
+    <a href="#assistant" data-view="assistant">Assistant</a>
+    <a href="#settings" data-view="settings">Settings</a>
+  </nav>
+  <span class="hright">
+    <a class="iconbtn" href="#orders" id="hSearch" title="Search orders" aria-label="Search orders"><svg viewBox="0 0 20 20" width="16" height="16"><circle cx="9" cy="9" r="6" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M13.5 13.5L17 17" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></a>
+    <a class="iconbtn" href="#dashboard" id="hBell" title="Needs attention" aria-label="Needs attention"><svg viewBox="0 0 20 20" width="16" height="16"><path d="M5 14V9a5 5 0 0110 0v5l1.5 2h-13z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M8.5 17.5a1.5 1.5 0 003 0" fill="none" stroke="currentColor" stroke-width="1.6"/></svg><b class="badge" id="hBadge" hidden></b></a>
+    <span class="avatar" id="who" title="Signed-in account">·</span>
+  </span>
+</claude-header>
+
+<div id="banner" class="banner" hidden></div>
+
+<main id="main">
+
+<!-- ================= DASHBOARD ================= -->
+<section class="view" id="view-dashboard">
+  <div class="viewhead">
+    <h1>Overview <button type="button" class="linkchip" id="copyLink" title="Copy link to this page" aria-label="Copy link"><svg viewBox="0 0 20 20" width="12" height="12"><path d="M8 12l4-4M7 13a3 3 0 010-4l2-2M13 7a3 3 0 010 4l-2 2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></button></h1>
+    <div class="toolbar ranges">
+      <div class="seg" id="dashRange">
+        <button data-range="month" class="on"><svg viewBox="0 0 16 16" width="12" height="12"><rect x="2" y="3" width="12" height="11" rx="2" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M2 7h12M5 1.5v3M11 1.5v3" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg><span id="rangeCur">This month</span></button>
+        <span class="cmp">compared to</span>
+        <button data-range="last"><svg viewBox="0 0 16 16" width="12" height="12"><rect x="2" y="3" width="12" height="11" rx="2" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M2 7h12M5 1.5v3M11 1.5v3" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg><span id="rangePrev">Last month</span></button>
+      </div>
+      <button class="chipbtn" data-range="all" id="rangeAll">All time ▾</button>
+      <button class="chipbtn" id="dashNewOrder">New order +</button>
+    </div>
+  </div>
+
+  <div class="dash-top">
+    <div class="card">
+      <div class="cardhead"><h2>Orders pipeline</h2><a href="#orders" class="link">All orders →</a></div>
+      <div class="funnel-labels" id="funnelLabels"></div>
+      <canvas id="funnel"></canvas>
+      <div class="askbar">
+        <div class="q"><span>✦ What would you like to explore next?</span><span class="chev">⌃</span></div>
+        <form id="askForm"><input type="text" id="dashQuestion" placeholder="I want to know what caused the drop-off from quoted to images received"><button class="btn primary small" type="submit">Ask</button></form>
+      </div>
+    </div>
+    <div class="card gv">
+      <div class="cardhead"><h2>Gross volume</h2><span class="kebab">···</span></div>
+      <div class="big"><span id="k-collected">₱0</span><span class="delta" id="k-delta" hidden></span></div>
+      <div class="bars" id="methodBars"></div>
+    </div>
+  </div>
+
+  <div class="dash-bot">
+    <div class="card">
+      <div class="cardhead"><h2>Net profit</h2><span class="kebab">···</span></div>
+      <div class="big" style="font-size:34px" id="k-profit">₱0</div>
+      <p class="hint" id="k-margin" style="margin:4px 0 10px">margin</p>
+      <div class="chartwrap"><canvas id="pinkchart"></canvas><span class="peaktag" id="peaktag" hidden></span></div>
+    </div>
+    <div class="stats2">
+      <div class="card stat">
+        <div class="cardhead"><h2>Open orders</h2><span class="kebab">···</span></div>
+        <div class="row"><div class="big" id="k-open">0</div><div class="dots blue" id="dotsOrders"></div><div class="vs">still to collect<b id="k-receivable">₱0</b></div></div>
+      </div>
+      <div class="card stat">
+        <div class="cardhead"><h2>Expenses</h2><span class="kebab">···</span></div>
+        <div class="row"><div class="big" id="k-expenses">₱0</div><div class="dots" id="dotsExpenses"></div><div class="vs">entries<b id="k-expenses-sub">0</b></div></div>
+      </div>
+    </div>
+    <div class="card insight" id="insight">
+      <i class="glass g1"></i><i class="glass g2"></i>
+      <span class="tag">⚲ Insights</span>
+      <div class="big" id="i-big">—</div>
+      <p class="lead" id="i-lead">Add your first order to see insights.</p>
+      <p id="i-text"></p>
+      <div class="prog" id="i-prog"><i class="on"></i><i></i><i></i><i></i></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="cardhead"><h2>Needs attention</h2></div>
+    <ul class="attn" id="attention"><li class="empty">Nothing urgent.</li></ul>
+  </div>
+</section>
+
+<!-- ================= ORDERS ================= -->
+<section class="view" id="view-orders" hidden>
+  <div class="viewhead">
+    <h1>Orders</h1>
+    <div class="toolbar">
+      <input type="search" id="orderSearch" placeholder="Search customer, order no, item">
+      <select id="orderStatusFilter"><option value="">All statuses</option></select>
+      <button class="btn primary" id="newOrderBtn">+ New order</button>
+    </div>
+  </div>
+  <div class="orderlist" id="orderList"><div class="empty">No orders yet. Click <b>+ New order</b> or paste a customer message in the Assistant.</div></div>
+</section>
+
+<!-- ================= MONEY ================= -->
+<section class="view" id="view-money" hidden>
+  <div class="viewhead">
+    <h1>Money</h1>
+    <div class="toolbar">
+      <button class="btn" id="addPaymentBtn">+ Payment</button>
+      <button class="btn" id="addExpenseBtn">+ Expense</button>
+      <button class="btn ghost" id="exportBtn" title="Download orders, payments and expenses as CSV">Export CSV</button>
+    </div>
+  </div>
+  <div class="card">
+    <div class="cardhead"><h2>Profit by month</h2></div>
+    <div class="tablewrap"><table class="tbl" id="plTable"><thead><tr><th>Month</th><th class="num">Collected</th><th class="num">Expenses</th><th class="num">Profit</th><th class="num">Orders delivered</th></tr></thead><tbody></tbody></table></div>
+  </div>
+  <div class="grid2">
+    <div class="card">
+      <div class="cardhead"><h2>Expenses</h2><select id="expCatFilter"><option value="">All categories</option></select></div>
+      <div class="rows" id="expenseList"><div class="empty">No expenses recorded.</div></div>
+    </div>
+    <div class="card">
+      <div class="cardhead"><h2>Payments</h2></div>
+      <div class="rows" id="paymentList"><div class="empty">No payments recorded.</div></div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= RECEIPTS ================= -->
+<section class="view" id="view-receipts" hidden>
+  <div class="viewhead">
+    <h1>Receipts</h1>
+    <div class="seg" id="receiptKind">
+      <button data-kind="" class="on">All</button>
+      <button data-kind="payment">Payment proofs</button>
+      <button data-kind="expense">Expense receipts</button>
+    </div>
+  </div>
+  <p class="hint">Every photo attached to a payment or expense lands here. Tap one to open its record.</p>
+  <div class="receiptgrid" id="receiptGrid"><div class="empty">No receipts yet.</div></div>
+</section>
+
+<!-- ================= ASSISTANT ================= -->
+<section class="view" id="view-assistant" hidden>
+  <div class="viewhead"><h1>Assistant</h1></div>
+  <div class="grid2">
+    <div class="card">
+      <div class="cardhead"><h2>Message to order</h2></div>
+      <p class="hint">Paste the customer's FB/IG/Viber message. Claude pulls out the name, sizes, package and quantity and opens a pre-filled order.</p>
+      <textarea id="aiMessage" rows="7" placeholder="Hi po! Magkano 16x20 with frame, 3 pcs? Pickup sa Cainta next week."></textarea>
+      <div class="actions"><button class="btn primary" id="aiParseBtn">Create order from message</button><span class="status" id="aiParseStatus"></span></div>
+    </div>
+    <div class="card">
+      <div class="cardhead"><h2>Read a receipt</h2></div>
+      <p class="hint">Upload a receipt or GCash screenshot. Claude reads the amount, date and reference and you choose whether it's a payment in or an expense out.</p>
+      <input type="file" id="aiReceiptFile" accept="image/*">
+      <div class="actions"><button class="btn primary" id="aiReceiptBtn">Read receipt</button><span class="status" id="aiReceiptStatus"></span></div>
+      <pre class="aiout" id="aiReceiptOut" hidden></pre>
+    </div>
+  </div>
+  <div class="card">
+    <div class="cardhead"><h2>Ask about the business</h2></div>
+    <p class="hint">Claude answers from your actual orders, payments and expenses. Try: "Which package makes the most profit?" or "Who still owes me money?"</p>
+    <div class="askrow"><input type="text" id="aiQuestion" placeholder="Ask a question about your numbers"><button class="btn primary" id="aiAskBtn">Ask</button></div>
+    <div class="aiout" id="aiAnswer" hidden></div>
+    <p class="status" id="aiAskStatus"></p>
+  </div>
+  <p class="hint small">Claude runs on the signed-in viewer's claude.ai account. No API key needed. The first use asks for permission.</p>
+</section>
+
+<!-- ================= SETTINGS ================= -->
+<section class="view" id="view-settings" hidden>
+  <div class="viewhead"><h1>Settings</h1><button class="btn primary" id="saveSettingsBtn">Save settings</button></div>
+  <div class="grid2">
+    <div class="card">
+      <div class="cardhead"><h2>Business</h2></div>
+      <label>Business name<input type="text" id="s-name" value="J2M Prints"></label>
+      <label>Payment instructions (shown in reply templates)<textarea id="s-payinfo" rows="3" placeholder="GCash 09XX XXX XXXX (J2M Prints). Send screenshot after paying."></textarea></label>
+      <label>Deposit required (%)<input type="number" id="s-deposit" min="0" max="100" value="50"></label>
+      <label>Usual lead time (days)<input type="number" id="s-leadtime" min="1" value="7"></label>
+      <label>Minimum image size for a sharp print (px, long edge)<input type="number" id="s-minpx" min="500" value="2400"></label>
+    </div>
+    <div class="card">
+      <div class="cardhead"><h2>Print files on JC's laptop</h2></div>
+      <p class="hint">Each order gets its own folder name. Keep the real files in this root folder on the Mac; the app stores the folder name and small previews only.</p>
+      <label>Root folder<input type="text" id="s-root" value="~/Pictures/J2M Orders"></label>
+      <label>Subfolders to create in each order<input type="text" id="s-subfolders" value="01 Raw, 02 Edited, 03 Print-ready, 04 Proof photos"></label>
+      <div class="folderpreview" id="folderPreview"></div>
+    </div>
+  </div>
+  <div class="grid2">
+    <div class="card standalone-only" hidden>
+      <div class="cardhead"><h2>Claude (API key)</h2></div>
+      <p class="hint">Outside claude.ai the assistant needs an Anthropic API key from console.anthropic.com. It is stored only in this browser and sent only to api.anthropic.com.</p>
+      <label>API key<input type="password" id="s-apikey" autocomplete="off" placeholder="sk-ant-…"></label>
+      <label>Model<input type="text" id="s-model" value="claude-sonnet-5-6"></label>
+    </div>
+    <div class="card">
+      <div class="cardhead"><h2>Backup</h2></div>
+      <p class="hint">Download everything (orders, payments, expenses, settings) as one JSON file, or restore from one. Receipt photos are not included in the file.</p>
+      <div class="actions"><button type="button" class="btn" id="backupBtn">Download backup</button><label class="btn filebtn" style="margin:0">Restore backup<input type="file" id="restoreFile" accept="application/json" hidden></label></div>
+    </div>
+  </div>
+  <div class="card">
+    <div class="cardhead"><h2>Price list</h2><button class="btn" id="addSizeBtn">+ Size</button></div>
+    <p class="hint">Prices in ₱ per piece. Leave blank for combos you don't offer. These fill in quotes automatically.</p>
+    <div class="tablewrap"><table class="tbl pricelist" id="priceTable"><thead></thead><tbody></tbody></table></div>
+    <div class="actions"><button class="btn" id="addPackageBtn">+ Package</button></div>
+  </div>
+  <div class="card">
+    <div class="cardhead"><h2>Reply templates</h2></div>
+    <p class="hint">Placeholders: {name} {items} {total} {deposit} {balance} {payinfo} {folder} {leadtime} {minpx}</p>
+    <label>Quote<textarea id="t-quote" rows="4"></textarea></label>
+    <label>Ask for images<textarea id="t-images" rows="4"></textarea></label>
+    <label>Payment received<textarea id="t-paid" rows="3"></textarea></label>
+    <label>Ready for pickup / delivery<textarea id="t-ready" rows="3"></textarea></label>
+  </div>
+</section>
+</main>
+</div>
+
+<!-- ================= ORDER DRAWER ================= -->
+<div class="scrim" id="drawerScrim" hidden></div>
+<aside class="drawer" id="drawer" hidden aria-label="Order">
+  <div class="drawerhead">
+    <div><span class="orderno" id="d-no"></span><h2 id="d-title">New order</h2></div>
+    <div class="actions"><button class="btn ghost danger" id="d-delete" hidden>Delete</button><button class="btn ghost" id="d-close">Close</button></div>
+  </div>
+  <div class="drawerbody">
+    <div class="stepper" id="d-stepper"></div>
+    <form id="orderForm" autocomplete="off">
+      <div class="fields2">
+        <label>Customer name<input type="text" id="o-customer" required></label>
+        <label>Contact (number / FB name)<input type="text" id="o-contact"></label>
+        <label>Channel<select id="o-channel"><option>Facebook</option><option>Instagram</option><option>Viber</option><option>Referral</option><option>Walk-in</option><option>Other</option></select></label>
+        <label>Customer type<select id="o-type"><option>Individual</option><option>Business</option></select></label>
+        <label>Due date<input type="date" id="o-due"></label>
+        <label>Fulfilment<select id="o-fulfil"><option>Pickup</option><option>Delivery</option><option>Courier</option></select></label>
+      </div>
+      <h3>Items</h3>
+      <div class="items" id="o-items"></div>
+      <button type="button" class="btn small" id="o-addItem">+ Add item</button>
+      <div class="fields2">
+        <label>Discount (₱)<input type="number" id="o-discount" min="0" step="1" value="0"></label>
+        <label>Delivery fee (₱)<input type="number" id="o-delivery" min="0" step="1" value="0"></label>
+      </div>
+      <div class="totals"><span>Total</span><b id="o-total">₱0</b></div>
+      <h3>Images checklist</h3>
+      <div class="checks">
+        <label class="chk"><input type="checkbox" id="o-imgReceived"> Images received from customer</label>
+        <label class="chk"><input type="checkbox" id="o-imgResOk"> Resolution checked (sharp at print size)</label>
+        <label class="chk"><input type="checkbox" id="o-imgApproved"> Layout / crop approved by customer</label>
+      </div>
+      <label>Notes<textarea id="o-notes" rows="2" placeholder="Frame colour, matte, special requests"></textarea></label>
+      <div class="actions"><button type="submit" class="btn primary" id="o-save">Save order</button><span class="status" id="o-status"></span></div>
+    </form>
+
+    <div class="drawersec" id="d-after" hidden>
+      <h3>Payments <span class="muted" id="d-paysum"></span></h3>
+      <div class="rows" id="d-payments"></div>
+      <button type="button" class="btn small" id="d-addPayment">+ Record payment</button>
+
+      <h3>Costs for this order <span class="muted" id="d-costsum"></span></h3>
+      <div class="rows" id="d-costs"></div>
+      <button type="button" class="btn small" id="d-addCost">+ Add cost</button>
+
+      <h3>Print files</h3>
+      <div class="folderbox">
+        <span class="lbl">Folder on JC's laptop</span>
+        <code id="d-folder"></code>
+        <button type="button" class="btn small" id="d-copyFolder">Copy path</button>
+      </div>
+      <div class="thumbs" id="d-thumbs"></div>
+      <label class="btn small filebtn">+ Add preview images<input type="file" id="d-thumbFile" accept="image/*" multiple hidden></label>
+      <span class="status" id="d-thumbStatus"></span>
+
+      <h3>Reply to customer</h3>
+      <div class="chips" id="d-templates">
+        <button type="button" class="chip" data-t="quote">Quote</button>
+        <button type="button" class="chip" data-t="images">Ask for images</button>
+        <button type="button" class="chip" data-t="paid">Payment received</button>
+        <button type="button" class="chip" data-t="ready">Ready</button>
+        <button type="button" class="chip ai" data-t="ai">Draft with Claude</button>
+      </div>
+      <textarea id="d-reply" rows="5" placeholder="Pick a template or let Claude draft one."></textarea>
+      <div class="actions"><button type="button" class="btn" id="d-copyReply">Copy reply</button><span class="status" id="d-replyStatus"></span></div>
+    </div>
+  </div>
+</aside>
+
+<!-- ================= MONEY DIALOG ================= -->
+<div class="scrim" id="dialogScrim" hidden></div>
+<div class="dialog" id="moneyDialog" hidden role="dialog" aria-labelledby="m-title">
+  <div class="dialoghead"><h2 id="m-title">Record payment</h2><button class="btn ghost" id="m-close">Close</button></div>
+  <form id="moneyForm" autocomplete="off">
+    <input type="hidden" id="m-kind">
+    <input type="hidden" id="m-id">
+    <div class="fields2">
+      <label>Date<input type="date" id="m-date" required></label>
+      <label>Amount (₱)<input type="number" id="m-amount" min="0" step="0.01" required></label>
+      <label id="m-methodWrap">Method<select id="m-method"><option>GCash</option><option>Maya</option><option>Bank transfer</option><option>Cash</option><option>Other</option></select></label>
+      <label id="m-catWrap" hidden>Category<select id="m-category"><option>Frames</option><option>Paper &amp; ink</option><option>Printing (outsourced)</option><option>Glass / acrylic</option><option>Matte &amp; backing</option><option>Packaging</option><option>Delivery</option><option>Marketing</option><option>Equipment</option><option>Other</option></select></label>
+      <label>Linked order<select id="m-order"><option value="">None / general</option></select></label>
+      <label>Reference / note<input type="text" id="m-note" placeholder="GCash ref no., supplier, what it was for"></label>
+    </div>
+    <label>Receipt photo<input type="file" id="m-receipt" accept="image/*"></label>
+    <div class="receiptpreview" id="m-receiptPreview"></div>
+    <div class="actions"><button type="submit" class="btn primary">Save</button><button type="button" class="btn ghost danger" id="m-delete" hidden>Delete</button><span class="status" id="m-status"></span></div>
+  </form>
+</div>
+
+<!-- ================= LIGHTBOX ================= -->
+<div class="lightbox" id="lightbox" hidden><img id="lightboxImg" alt="Receipt"><div class="lbbar"><span id="lightboxCap"></span><button class="btn" id="lightboxClose">Close</button></div></div>
+
+<div class="toast" id="toast" hidden></div>
+
+<script src="js/platform.js"></script>
+<script src="js/app.js"></script>
+<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
+</body>
+</html>
