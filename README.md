@@ -29,7 +29,7 @@ python3 -m http.server 8000
 | GitHub Pages / local | this browser's localStorage | this browser's IndexedDB | Anthropic API key set in Settings |
 | claude.ai artifact | shared artifact database | artifact asset store | signed-in viewer's claude.ai account, no key |
 
-Use **Settings → Backup** to move data between browsers or devices (photos are not included in the backup file).
+Use **Settings → Backup** to move data between browsers or devices (photos and the API key are not included in the backup file).
 
 ### Claude on GitHub Pages
 Create a key at <https://console.anthropic.com>, paste it in **Settings → Claude (API key)**. It is stored only in the browser and sent only to `api.anthropic.com`. The default model is `claude-sonnet-5-6`; change it in the same card.

@@ -531,9 +531,10 @@
     renderAll();
   }
   // backup / restore (standalone)
-  async function backup() { const data = JSON.stringify({ exportedAt: new Date().toISOString(), orders: S.orders, payments: S.payments, expenses: S.expenses, settings: S.settings }, null, 2); if (downloads) await downloads.save({ filename: `j2m-backup-${today()}.json`, data }); else await copy(data); }
+  // The API key never goes into a backup, and restoring keeps the key already saved here.
+  async function backup() { const { apiKey, ...settings } = S.settings; const data = JSON.stringify({ exportedAt: new Date().toISOString(), orders: S.orders, payments: S.payments, expenses: S.expenses, settings }, null, 2); if (downloads) await downloads.save({ filename: `j2m-backup-${today()}.json`, data }); else await copy(data); }
   async function restore(file) {
-    try { const d = JSON.parse(await file.text()); if (!d.orders) throw new Error('Not a J2M backup.'); S.orders = d.orders || {}; S.payments = d.payments || {}; S.expenses = d.expenses || {}; S.settings = Object.assign({}, DEFAULT_SETTINGS, d.settings || {}); if (db) { for (const col of ['orders', 'payments', 'expenses']) for (const x of Object.values(S[col])) await db.doc(col + '/' + x.id).set(x); await db.doc('settings/main').set(S.settings); } else saveLocal(); renderSettingsForm(); renderAll(); toast('Backup restored'); }
+    try { const d = JSON.parse(await file.text()); if (!d.orders) throw new Error('Not a J2M backup.'); const apiKey = S.settings?.apiKey || ''; S.orders = d.orders || {}; S.payments = d.payments || {}; S.expenses = d.expenses || {}; S.settings = Object.assign({}, DEFAULT_SETTINGS, d.settings || {}, { apiKey }); if (db) { for (const col of ['orders', 'payments', 'expenses']) for (const x of Object.values(S[col])) await db.doc(col + '/' + x.id).set(x); await db.doc('settings/main').set(S.settings); } else saveLocal(); renderSettingsForm(); renderAll(); toast('Backup restored'); }
     catch (err) { toast('Could not restore: ' + (err.message || err)); }
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
