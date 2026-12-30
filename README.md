@@ -3,8 +3,11 @@
 Order tracking, money and receipts for J2M Prints (framed-picture printing). One static web app, no build step.
 
 ## What it does
-- **Overview** – collected / expenses / net profit, order pipeline funnel, insight card, "needs attention" list
+- **Home** – collected / expenses / net profit against a monthly goal, six-month chart of money in, money out and profit, orders due this week, open orders by stage, "needs attention" list, best sellers
+- **Search** – press Cmd/Ctrl+K or `/` to find an order or customer, jump to a page, or start a new order, payment or expense
 - **Orders** – customer, items (size × package × qty), deposit & balance, image checklist, status stepper, per-order costs and margin, reply templates, print-file folder path, preview images
+- **Order board** – drag orders between stages, or use the move button on a phone
+- **Customers** – repeat customers, amount paid, balance, one-click repeat order
 - **Money** – payments and expenses with receipt photos, profit by month, CSV export
 - **Receipts** – every payment proof and expense receipt in one grid
 - **Assistant** – paste a customer message → pre-filled order; read a GCash/receipt screenshot; ask questions about the numbers
@@ -37,7 +40,9 @@ Create a key at <https://console.anthropic.com>, paste it in **Settings → Clau
 ## Project layout
 ```
 index.html        markup
-css/style.css     styles (light + dark)
+css/style.css     styles (light theme; colours come from the logo: cyan = money in, magenta = money out or late, yellow = money owed, black = result)
+img/logo.svg      J2M Prints logo (also drawn inline in index.html)
+img/icon.svg      browser tab icon
 js/platform.js    host adapter: claude.ai capabilities or localStorage/IndexedDB/Anthropic API
 js/app.js         app logic
 ```
